@@ -1,0 +1,11 @@
+data/raw/
+data/topology/
+data/work/
+__pycache__/
+*.pyc
+*.tmp
+~$*
+.DS_Store
+.Rhistory
+.RData
+.Rproj.user/

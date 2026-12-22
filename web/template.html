@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>River km protected by lowermost barriers</title>
+<meta name="claude:search" content="Interactive zoomable map of Great Lakes streams and the lowermost dams that block invasive sea lamprey. Drag a swipe bar to compare streams with and without barriers, and click a barrier for its details. Light map with blue and red streams; a before-and-after swipe map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#13242e;--mute:#50626c;--land:#fbfaf3;--sea:#bcdce8;--open:#1f78b4;--hot:#e0451f;--grey:#a9b0ab;--line:#cfd8d6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--land);color:var(--ink);font:16px/1.4 Overpass,"Segoe UI",Arial,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #13242e;outline-offset:2px}
+header{padding:12px 16px 10px;background:#fff;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;z-index:5}
+h1{font-size:clamp(19px,2.4vw,26px);line-height:1.1;margin:0;font-weight:800;flex:1 1 280px}
+#find{min-height:44px;border:1.5px solid var(--ink);border-radius:6px;padding:4px 10px;width:210px;background:#fff;flex:0 1 210px}
+#map{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--land);touch-action:none;cursor:grab}
+#map.drag{cursor:grabbing}#map.hit{cursor:pointer}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#bar{position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:none;z-index:2}
+#bar::before{content:"";position:absolute;left:20px;width:4px;top:0;bottom:0;background:var(--ink)}
+#bar i{position:absolute;left:0;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:800 19px/1 Arial;letter-spacing:2px}
+#bar:focus-visible{outline:0}#bar:focus-visible i{outline:3px solid #fff;box-shadow:0 0 0 5px var(--ink)}
+.side{position:absolute;top:10px;background:#fffffff0;border-radius:6px;padding:7px 11px;z-index:3;pointer-events:none;max-width:min(270px,44%);font-size:14px;line-height:1.3}
+.side b{display:block;font-size:16px;font-weight:800}.side strong{font-size:clamp(20px,2.6vw,28px);font-weight:800;line-height:1.1;display:block}
+#R{right:10px}#R strong{color:#c43814}
+#zoom{position:absolute;right:10px;bottom:12px;display:grid;gap:4px;z-index:3}
+#zoom button{width:44px;height:44px;border:1.5px solid var(--ink);background:#fff;border-radius:6px;font-size:21px;font-weight:600;cursor:pointer;line-height:1}
+#key{position:absolute;left:10px;bottom:12px;background:#fffffff0;border-radius:6px;padding:8px 11px;font-size:13.5px;z-index:3;pointer-events:none;max-width:min(290px,66%)}
+#key div{display:flex;gap:8px;align-items:center;line-height:1.25;margin:3px 0}
+#key s{flex:none;width:22px;height:4px;border-radius:2px}#key u{flex:none;width:14px;height:14px;border-radius:50%;margin:0 4px;border:1.5px solid #fff;box-shadow:0 0 0 1px #13242e66}
+#key svg{display:block;margin:2px 0}
+#pop{position:absolute;z-index:4;width:min(300px,calc(100% - 20px));background:#fff;border-radius:8px;box-shadow:0 3px 18px #13242e55;padding:12px 14px;font-size:14.5px;pointer-events:none}
+#pop.pin{pointer-events:auto}#pop h2{font-size:18px;line-height:1.15;margin:0 28px 1px 0;font-weight:800}
+@media(max-width:600px){#pop.pin{width:calc(100% - 74px)}}#pop p{margin:0 0 6px;color:var(--mute)}#pop dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:4px 10px}
+#pop dt{color:var(--mute)}#pop dd{margin:0;font-weight:800;text-align:right}
+#pop small{display:block;font-size:13px;line-height:1.35;color:var(--mute);margin-top:8px;border-top:1px solid var(--line);padding-top:7px}
+#x{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;font-size:22px;cursor:pointer}
+#wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;z-index:4;text-align:center}
+footer{background:#fff;border-top:1px solid var(--line);padding:6px 16px;font-size:13px;color:var(--mute);z-index:5}
+footer summary{cursor:pointer;min-height:26px;display:list-item}footer p{margin:5px 0;max-width:110ch}details[open]{max-height:36vh;overflow:auto}
+[hidden]{display:none!important}
+@media(max-width:600px){header{padding:9px 10px}#find{flex:1 1 120px}.side{font-size:13px;padding:5px 8px}#key{font-size:13px;max-width:62%}}
+</style></head><body>
+<header><h1 id="ttl">River km protected by lowermost barriers</h1>
+<input id="find" list="names" placeholder="Find a barrier or river" aria-label="Find a barrier or river" autocomplete="off"><datalist id="names"></datalist></header>
+<div id="map"><canvas id="c0"></canvas><canvas id="cg"></canvas><canvas id="c2"></canvas>
+<div class="side" id="R"><b>Without barriers</b><strong id="kmR"></strong><span>more stream open to sea lamprey, up to the next barrier</span></div>
+<div id="bar" role="slider" tabindex="0" aria-label="Compare with and without barriers" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i>‹›</i></div>
+<div id="key"></div>
+<div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zr" aria-label="Show whole basin" title="Whole basin">⌂</button></div>
+<div id="pop" hidden></div><div id="wait" role="status">Loading 1.3 million stream segments…</div></div>
+<footer><details><summary>Sources and how to read this map</summary>
+<p><b>Streams</b> are from the GLAHF high-resolution NHDPlus flowlines, simplified for display. Smaller streams appear as you zoom in. Stream lengths are totals for every mapped channel, including small and seasonal ones, and are not all suitable sea lamprey habitat. Only streams that drain to a Great Lake are shown, found by following each stream down its main path to its end point. The Ogoki River in Ontario is also included. Blue means no barrier on the GLFC lowermost list lies downstream. It does not mean sea lamprey are present or can reach the whole stream: other dams and waterfalls downstream are not accounted for, because the dam inventories do not say whether a dam blocks sea lamprey.</p>
+<p><b>Without barriers</b> assumes every lowermost barrier stops blocking at once, and that each next barrier upstream still blocks. That is an assumption: those dams come from general inventories and do not necessarily block sea lamprey. Traces stop at dams in the Sea Lamprey Upstream Barriers layer and at other lowermost barriers. Where the spreadsheet’s length to the next barrier closely matches a dam in the Great Lakes All Dams layer, that dam is used instead, and the pop-up says so. Five hydropower dams missing from both layers (Cooke, Hardy, Hodenpyl, Four Mile and Buchanan) were added by hand at published coordinates, also noted in the pop-ups.</p>
+<p><b>Barrier figures</b> are from the Great Lakes Fishery Commission lowermost barriers spreadsheet (barriers sheet dated August 4, 2022). Every pop-up value comes from that spreadsheet. The streams and the total in red come from the traces, so the length drawn can differ from the length in the pop-up. Deferred cost is the modelled yearly lampricide cost of treating the stream up to the next barrier (Hrodey et al. 2021). Larval status is the spreadsheet’s “system positive” field.</p></details></footer>
+<script>
+{
+const $=i=>document.getElementById(i),M=/*META*/0/*END*/,U=M.U,map=$('map'),c0=$('c0'),cg=$('cg'),c2=$('c2'),g0=c0.getContext('2d'),g2=c2.getContext('2d');
+const nf=(v,d=0)=>v==null?'Not listed':v.toLocaleString('en-US',{maximumFractionDigits:d});
+const big=v=>nf(Math.round(v/100)*100)+' km';$('kmR').textContent=big(M.km[1]);
+const un=a=>{const p=new Path2D();let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];i?p.lineTo(x,y):p.moveTo(x,y)}p.closePath();return p};
+const join=l=>{const p=new Path2D();l.forEach(a=>p.addPath(un(a)));return p},lk=join(M.lk),il=join(M.il),bn=join(M.bn),st=join(M.st);
+const R=6378137,ll=(lo,la)=>[(lo*Math.PI/180*R-M.X0)/U,(M.Y1-Math.log(Math.tan(Math.PI/4+la*Math.PI/360))*R)/U];
+const cities=[['Chicago',-87.63,41.88],['Milwaukee',-87.91,43.04],['Detroit',-83.05,42.33],['Toronto',-79.38,43.65],['Cleveland',-81.69,41.5],['Buffalo',-78.88,42.89],['Duluth',-92.1,46.79],['Thunder Bay',-89.25,48.38],['Sault Ste. Marie',-84.35,46.5],['Green Bay',-88.02,44.51],['Grand Rapids',-85.67,42.96],['Traverse City',-85.62,44.76],['Rochester',-77.61,43.16],['Marquette',-87.4,46.54],['Manistique',-86.25,45.96]].map(a=>[a[0],...ll(a[1],a[2])]);
+let W=1,H=1,D=1,s=.004,cx=0,cy=0,split=.5,sel=null,hov=null,gl=null,ready=false,raf=0;
+const by=new Map(M.B.map(b=>[b.i,b])),order=[...M.B].sort((a,b)=>(b.nx||0)-(a.nx||0));
+const sx=x=>(x-cx)*s+W/2,sy=y=>(y-cy)*s+H/2;
+const rad=b=>Math.min(7,3+Math.max(0,Math.log2(s/.004))*.7);
+const fit=()=>{const e=M.gen;s=Math.min(W/e[0],H/e[1])*1.0;cx=e[0]/2;cy=e[1]/2};
+const go=()=>{raf||(raf=requestAnimationFrame(()=>{raf=0;draw()}))};
+const clamp=()=>{s=Math.max(.0012,Math.min(1.2,s));cx=Math.max(0,Math.min(M.gen[0],cx));cy=Math.max(0,Math.min(M.gen[1],cy))};
+function size(){const r=map.getBoundingClientRect(),f=W<2,k=W;W=r.width;H=r.height;D=Math.min(2,devicePixelRatio||1);for(const c of[c0,cg,c2]){c.width=W*D;c.height=H*D}if(f)fit();draw()}
+function txt(g,t,x,y,f,c,h){g.font=f;g.textAlign='center';g.lineJoin='round';g.lineWidth=3.5;g.strokeStyle=h;g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)}
+function draw(){
+ clamp();const T=g=>g.setTransform(D*s,0,0,D*s,D*(W/2-cx*s),D*(H/2-cy*s)),I=g=>g.setTransform(D,0,0,D,0,0);
+ I(g0);g0.fillStyle='#e9e8df';g0.fillRect(0,0,W,H);T(g0);g0.fillStyle='#fbfaf3';g0.fill(bn);g0.strokeStyle='#b9b8aa';g0.lineWidth=1/s;g0.stroke(st);
+ g0.fillStyle='#bcdce8';g0.fill(lk);g0.fillStyle='#fbfaf3';g0.fill(il);g0.strokeStyle='#7fb2c6';g0.lineWidth=.8/s;g0.stroke(lk);g0.stroke(il);
+ if(gl)drawGL();
+ I(g2);g2.clearRect(0,0,W,H);
+ const F='Overpass,"Segoe UI",Arial,sans-serif';
+ if(s>.007)for(const a of cities){const x=sx(a[1]),y=sy(a[2]);g2.fillStyle='#13242e';g2.fillRect(x-2,y-2,4,4);txt(g2,a[0],x,y-7,'600 13px '+F,'#13242e','#fbfaf3dd')}
+ for(const b of order){const x=sx(b.x),y=sy(b.y),r=rad(b);if(x<-r||x>W+r||y<-r||y>H+r)continue;
+  g2.beginPath();g2.arc(x,y,r,0,7);g2.fillStyle='#13242e';g2.fill();g2.lineWidth=1.2;g2.strokeStyle='#fff';g2.stroke()}
+ for(const i of new Set([sel,hov])){const b=by.get(i);if(!b)continue;g2.beginPath();g2.arc(sx(b.x),sy(b.y),rad(b)+2,0,7);g2.lineWidth=3;g2.strokeStyle='#13242e';g2.stroke()}
+ if(sel!=null)place(by.get(sel));
+}
+/* ---------- streams (WebGL2) ---------- */
+const VS=`#version 300 es
+precision highp float;layout(location=0)in vec2 a;layout(location=1)in vec2 b;layout(location=2)in uvec4 m;
+uniform vec2 c,v;uniform float s,dpr;uniform int side;uniform sampler2D hi;out vec4 k;
+void main(){int bk=int(m.w)&15;bool last=(m.w&128u)>0u;int cl=int(m.z);int o=int(m.x)+int(m.y)*256;
+float h=o<512?floor(texelFetch(hi,ivec2(o,0),0).r*255.+.5):0.;
+vec3 blue=vec3(.122,.47,.706),hot=vec3(.878,.27,.122),gr=vec3(.60,.635,.61);float w=.55+float(bk)*.24,al=.35+float(bk)*.1;
+vec3 q=gr;float z=1.;
+if(cl==4){q=vec3(.36,.62,.74);w*=.8;}else if(side==2){q=vec3(.52,.62,.66);al*=.6;}
+else if(cl==0)q=blue;else if(cl==1&&side==1){q=hot;w*=1.25;al+=.15;}else{al*=.7;w*=.85;}
+if(h>0.){if(cl==1&&h>1.5){q=hot;w=w*1.3+.7;al=1.;}else{q=mix(hot,vec3(.98,.72,.35),.75);w=w*1.1+.3;al=.95;}}
+w*=clamp(pow(s/.006,.3),.85,2.6);
+vec2 A=(a-c)*s,B=(b-c)*s,d=B-A;float L=length(d);vec2 t=L>0.?d/L:vec2(1,0),n=vec2(-t.y,t.x);
+float e=float(gl_VertexID&1),f=float((gl_VertexID>>1)&1)*2.-1.;float ww=max(w,1./dpr);
+vec2 p=mix(A,B,e)+t*(e*2.-1.)*ww*.3+n*f*ww*.5;al*=min(1.,w/ww);
+gl_Position=last?vec4(2,2,2,1):vec4(p.x/v.x*2.,-p.y/v.y*2.,0,1);k=vec4(q,min(al,1.));}`;
+const FS=`#version 300 es
+precision mediump float;in vec4 k;out vec4 o;void main(){o=vec4(k.rgb*k.a,k.a);}`;
+let pr,vb,mb,tex,un_={};
+function drawGL(){
+ gl.viewport(0,0,cg.width,cg.height);gl.disable(gl.SCISSOR_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(pr);
+ gl.uniform2f(un_.c,cx,cy);gl.uniform2f(un_.v,W,H);gl.uniform1f(un_.s,s);gl.uniform1f(un_.dpr,D);
+ const up=[1.5,4,12,40,150,600,3000,1e9],pass=[[0,0,split*W],[1,split*W,W]];
+ const y0=cy-H/2/s,y1=cy+H/2/s;gl.enable(gl.SCISSOR_TEST);
+ for(const[p,a,b]of pass){if(b-a<1)continue;gl.scissor(Math.round(a*D),0,Math.round((b-a)*D),cg.height);gl.uniform1i(un_.side,p);const x0=cx+(a-W/2)/s,x1=cx+(b-W/2)/s;
+  for(let i=M.rg.length-1;i>=0;i--){const r=M.rg[i];if(up[r[0]]*143*s<5||r[5]<x0||r[3]>x1||r[6]<y0||r[4]>y1)continue;
+   gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.vertexAttribPointer(0,2,gl.FLOAT,false,8,r[1]*8);gl.vertexAttribPointer(1,2,gl.FLOAT,false,8,r[1]*8+8);
+   gl.bindBuffer(gl.ARRAY_BUFFER,mb);gl.vertexAttribIPointer(2,4,gl.UNSIGNED_BYTE,4,r[1]*4);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,r[2]-r[1])}}
+}
+function hilite(){if(!gl)return;const a=new Uint8Array(512),b=by.get(sel??hov);if(b&&b.tt!=null){for(const k of b.k)a[k]=1;a[b.i]=2}
+ gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,512,1,0,gl.RED,gl.UNSIGNED_BYTE,a)}
+async function load(){
+ try{
+  const b=atob($('data').textContent.trim()),n=b.length,z=new Uint8Array(n);for(let i=0;i<n;i++)z[i]=b.charCodeAt(i);$('data').remove();
+  const q=new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  const P=new Float32Array(M.nv*2+2),A=new Uint8Array(M.nv*4+4),[l0,l1,l2,l3]=M.len;let p0=0,p1=l0,p2=l0+l1,px=p2+l2,py=px+l3,v=0,x=0,y=0;
+  for(let i=0;i<M.nch;i++){let c=0,h=0,t;do{t=q[p0++];c|=(t&127)<<h;h+=7}while(t&128);const e=q[p1++],o=q[p2++],w=q[p2++];
+   for(let j=0;j<c;j++,v++){let u=0;h=0;do{t=q[px++];u|=(t&127)<<h;h+=7}while(t&128);x+=u>>>1^-(u&1);u=0;h=0;do{t=q[py++];u|=(t&127)<<h;h+=7}while(t&128);y+=u>>>1^-(u&1);
+    P[v*2]=x;P[v*2+1]=y;A[v*4]=o;A[v*4+1]=w;A[v*4+2]=e&15;A[v*4+3]=(e>>4)|(j==c-1?128:0)}}
+  const G=cg.getContext('webgl2',{antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:true});if(!G)throw Error('This browser has no WebGL2, so the streams cannot be drawn. The barriers still work.');
+  const mk=()=>{const S=(t,c)=>{const o=G.createShader(t);G.shaderSource(o,c);G.compileShader(o);return o};pr=G.createProgram();G.attachShader(pr,S(G.VERTEX_SHADER,VS));G.attachShader(pr,S(G.FRAGMENT_SHADER,FS));G.linkProgram(pr);if(!G.getProgramParameter(pr,G.LINK_STATUS))throw Error(G.getProgramInfoLog(pr)||'Map graphics failed to start.');
+   for(const k of['c','v','s','dpr','side','hi'])un_[k]=G.getUniformLocation(pr,k);vb=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,vb);G.bufferData(G.ARRAY_BUFFER,P,G.STATIC_DRAW);mb=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,mb);G.bufferData(G.ARRAY_BUFFER,A,G.STATIC_DRAW);
+   for(let i=0;i<3;i++){G.enableVertexAttribArray(i);G.vertexAttribDivisor(i,1)}tex=G.createTexture();G.bindTexture(G.TEXTURE_2D,tex);G.pixelStorei(G.UNPACK_ALIGNMENT,1);for(const k of[G.TEXTURE_MIN_FILTER,G.TEXTURE_MAG_FILTER])G.texParameteri(G.TEXTURE_2D,k,G.NEAREST);G.enable(G.BLEND);G.blendFunc(G.ONE,G.ONE_MINUS_SRC_ALPHA);gl=G;hilite()};
+  mk();cg.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null});cg.addEventListener('webglcontextrestored',()=>{mk();go()});
+  $('wait').hidden=true;ready=true;go();
+ }catch(e){$('wait').textContent=e.message||'The streams could not be loaded.'}
+}
+/* ---------- interface ---------- */
+function key(){const L=(c,t)=>`<div><s style="background:${c}"></s>${t}</div>`,C=(c,t)=>`<div><u style="background:${c}"></u>${t}</div>`;
+ $('key').innerHTML=L('#1f78b4','No lowermost barrier downstream')+L('#e0451f','Opens if barriers are lost')+L('#a9b0ab','Still behind a barrier')+C('#13242e','Lowermost barrier')}
+function pop(b,pin){const p=$('pop');if(!b){p.hidden=true;return}p.hidden=false;p.className=pin?'pin':'';p.textContent='';
+ const E=(t,x,o=p)=>{const e=document.createElement(t);e.textContent=x;o.append(e);return e};E('h2',b.n||'Unnamed barrier');E('p',[b.r,b.s].filter(Boolean).join(', '));
+ const d=E('dl','');const row=(a,v)=>{E('dt',a,d);E('dd',v,d)};const km=v=>v==null?'Not listed':nf(v,v<10?1:0)+' km';
+ row('To next barrier upstream',km(b.nx));row('Whole network above',km(b.t));row('Deferred cost per year',b.c==null?'Not listed':'$'+nf(b.c));row('Larval status',b.p==null?'Not listed':b.p?'Positive':'Negative');
+ let n=[];if(b.tn==null)n.push('Upstream network could not be traced for this barrier.');
+ if(pin&&b.tt!=null)n.push('Highlighted: red up to the next barrier, orange beyond it.');n.push('The next barrier does not necessarily block sea lamprey.');if(!pin)n.push('Click to highlight its streams.');if(b.a!=null)n.push(`Next barrier taken from the Great Lakes All Dams layer: ${b.a||'unnamed dam'}.`);if(b.h)n.push(`Next barrier added by hand, because it is in neither dam layer: ${b.h}.`);if(n.length)E('small',n.join(' '));
+ if(pin){const x=E('button','×');x.id='x';x.setAttribute('aria-label','Close');x.onclick=()=>pick(null)}place(b)}
+function place(b){const p=$('pop');if(!b||p.hidden)return;if(p.className){p.style.visibility='';p.style.left=(W<600?10:W-p.offsetWidth-10)+'px';p.style.top=(W<600?H-p.offsetHeight-10:$('R').offsetHeight+20)+'px';return}const r=rad(b)+10,w=p.offsetWidth,h=p.offsetHeight,x=sx(b.x),y=sy(b.y);let l=x+r;if(l+w>W-8)l=x-r-w;l=Math.max(8,Math.min(W-w-8,l));p.style.left=l+'px';p.style.top=Math.max(8,Math.min(H-h-8,y-h/2))+'px';p.style.visibility=(x<-20||y<-20||x>W+20||y>H+20)?'hidden':''}
+function pick(i){sel=i;hov=null;hilite();pop(i==null?null:by.get(i),true);go()}
+function hit(x,y,pad){let best=null,bd=1e9;for(const b of M.B){const d=Math.hypot(sx(b.x)-x,sy(b.y)-y),r=rad(b);if(d<=r+pad){const q=d+r*.5;if(q<bd){bd=q;best=b.i}}}return best}
+const setSplit=v=>{split=Math.max(0,Math.min(1,v));$('bar').style.left=split*100+'%';$('bar').setAttribute('aria-valuenow',Math.round(split*100));go()};
+const bar=$('bar');bar.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();bar.focus({preventScroll:true});bar.setPointerCapture(e.pointerId)});
+bar.addEventListener('pointermove',e=>{if(bar.hasPointerCapture(e.pointerId)){e.stopPropagation();setSplit((e.clientX-map.getBoundingClientRect().left)/W)}});
+bar.addEventListener('keydown',e=>{const d={ArrowLeft:-.02,ArrowRight:.02}[e.key];if(d){setSplit(split+d);e.preventDefault()}});
+const zoomAt=(f,x,y)=>{const a=cx+(x-W/2)/s,b=cy+(y-H/2)/s;s=Math.max(.0012,Math.min(1.2,s*f));cx=a-(x-W/2)/s;cy=b-(y-H/2)/s;go()};
+$('zi').onclick=()=>zoomAt(1.7,W/2,H/2);$('zo').onclick=()=>zoomAt(1/1.7,W/2,H/2);$('zr').onclick=()=>{fit();go()};
+map.addEventListener('wheel',e=>{if(e.target.closest('#pop'))return;e.preventDefault();const r=map.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*(e.deltaMode?.05:e.ctrlKey?.01:.0018)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+const pt=new Map();let moved=0;
+map.addEventListener('pointerdown',e=>{if(e.target.closest('button,#pop.pin,#bar'))return;map.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size==1)moved=0;else moved=99});
+map.addEventListener('pointermove',e=>{const r=map.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,o=pt.get(e.pointerId);
+ if(o){const nw=[e.clientX,e.clientY];if(pt.size==1){moved+=Math.hypot(nw[0]-o[0],nw[1]-o[1]);if(moved>4){cx-=(nw[0]-o[0])/s;cy-=(nw[1]-o[1])/s;map.classList.add('drag');go()}}
+  else if(pt.size==2){const q=[...pt].find(k=>k[0]!=e.pointerId)[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(nw[0]-q[0],nw[1]-q[1]);cx-=(nw[0]-o[0])/2/s;cy-=(nw[1]-o[1])/2/s;zoomAt(d1/(d0||1),(nw[0]+q[0])/2-r.left,(nw[1]+q[1])/2-r.top)}pt.set(e.pointerId,nw);return}
+ if(e.pointerType=='mouse'){const h=e.target.closest('button,#bar,#pop.pin')?null:hit(x,y,3);map.classList.toggle('hit',h!=null);if(h!==hov){hov=h;if(sel==null){hilite();pop(h==null?null:by.get(h),false)}go()}}});
+const end=e=>{if(!pt.has(e.pointerId))return;pt.delete(e.pointerId);map.classList.remove('drag');if(e.type=='pointerup'&&moved<=4&&!pt.size){const r=map.getBoundingClientRect();pick(hit(e.clientX-r.left,e.clientY-r.top,e.pointerType=='mouse'?3:14))}};
+map.addEventListener('pointerup',end);map.addEventListener('pointercancel',end);
+map.addEventListener('pointerleave',()=>{if(hov!=null&&!pt.size){hov=null;if(sel==null){hilite();pop(null)}go()}});
+map.addEventListener('dblclick',e=>{if(e.target.closest('button,#pop.pin,#bar'))return;const r=map.getBoundingClientRect();zoomAt(2,e.clientX-r.left,e.clientY-r.top)});
+addEventListener('keydown',e=>{if(e.key=='Escape')pick(null)});
+const lab=b=>`${b.n} (${[b.r,b.s].filter(Boolean).join(', ')})`,byLab=new Map(M.B.map(b=>[lab(b),b]));
+$('names').append(...M.B.map(b=>{const o=document.createElement('option');o.value=lab(b);return o}));
+const seek=()=>{const v=$('find').value.trim().toLowerCase(),b=byLab.get($('find').value)||(v&&M.B.find(b=>lab(b).toLowerCase().includes(v)));if(b){cx=b.x;cy=b.y;s=Math.max(s,Math.min(.06,.9/Math.sqrt((b.t||20)+20)));pick(b.i)}};
+$('find').addEventListener('input',()=>{if(byLab.has($('find').value))seek()});$('find').addEventListener('keydown',e=>{if(e.key=='Enter')seek()});
+const ro=new ResizeObserver(size);ro.observe(map);setSplit(.5);key();
+addEventListener('claude:export',e=>e.detail.setRows('#names',M.B.map(b=>({Barrier:b.n,River:b.r,State:b.s,'Km to next barrier':b.nx??'','Km whole network':b.t??'','Deferred cost per year (USD)':b.c??'','Larval status':b.p==null?'':b.p?'Positive':'Negative'}))));
+addEventListener('DOMContentLoaded',()=>requestAnimationFrame(()=>setTimeout(load,30)));
+if(document.fonts)document.fonts.ready.then(go);
+window.__t={pick,setSplit,by,view:()=>[s,cx,cy],pos:i=>[sx(by.get(i).x),sy(by.get(i).y)],ready:()=>ready};
+}
+</script>
+<script type="text/plain" id="data">/*DATA*/</script>
+</body></html>
