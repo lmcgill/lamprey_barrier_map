@@ -36,8 +36,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #pop small{display:block;font-size:13px;line-height:1.35;color:var(--mute);margin-top:8px;border-top:1px solid var(--line);padding-top:7px}
 #x{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;font-size:22px;cursor:pointer}
 #wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;z-index:4;text-align:center}
-footer{background:#fff;border-top:1px solid var(--line);padding:6px 16px;font-size:13px;color:var(--mute);z-index:5}
-footer summary{cursor:pointer;min-height:26px;display:list-item}footer p{margin:5px 0;max-width:110ch}details[open]{max-height:36vh;overflow:auto}
 [hidden]{display:none!important}
 @media(max-width:600px){header{padding:9px 10px}#find{flex:1 1 120px}.side{font-size:13px;padding:5px 8px}#key{font-size:13px;max-width:62%}}
 </style></head><body>
@@ -49,10 +47,6 @@ footer summary{cursor:pointer;min-height:26px;display:list-item}footer p{margin:
 <div id="key"></div>
 <div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zr" aria-label="Show whole basin" title="Whole basin">⌂</button></div>
 <div id="pop" hidden></div><div id="wait" role="status">Loading 1.3 million stream segments…</div></div>
-<footer><details><summary>Sources and how to read this map</summary>
-<p><b>Streams</b> are from the GLAHF high-resolution NHDPlus flowlines, simplified for display. Smaller streams appear as you zoom in. Stream lengths are totals for every mapped channel, including small and seasonal ones, and are not all suitable sea lamprey habitat. Only streams that drain to a Great Lake are shown, found by following each stream down its main path to its end point. The Ogoki River in Ontario is also included. Blue means no barrier on the GLFC lowermost list lies downstream. It does not mean sea lamprey are present or can reach the whole stream: other dams and waterfalls downstream are not accounted for, because the dam inventories do not say whether a dam blocks sea lamprey.</p>
-<p><b>Without barriers</b> assumes every lowermost barrier stops blocking at once, and that each next barrier upstream still blocks. That is an assumption: those dams come from general inventories and do not necessarily block sea lamprey. Traces stop at dams in the Sea Lamprey Upstream Barriers layer and at other lowermost barriers. Where the spreadsheet’s length to the next barrier closely matches a dam in the Great Lakes All Dams layer, that dam is used instead, and the pop-up says so. Five hydropower dams missing from both layers (Cooke, Hardy, Hodenpyl, Four Mile and Buchanan) were added by hand at published coordinates, also noted in the pop-ups.</p>
-<p><b>Barrier figures</b> are from the Great Lakes Fishery Commission lowermost barriers spreadsheet (barriers sheet dated August 4, 2022). Every pop-up value comes from that spreadsheet. The streams and the total in red come from the traces, so the length drawn can differ from the length in the pop-up. Deferred cost is the modelled yearly lampricide cost of treating the stream up to the next barrier (Hrodey et al. 2021). Larval status is the spreadsheet’s “system positive” field.</p></details></footer>
 <script>
 {
 const $=i=>document.getElementById(i),M=/*META*/0/*END*/,U=M.U,map=$('map'),c0=$('c0'),cg=$('cg'),c2=$('c2'),g0=c0.getContext('2d'),g2=c2.getContext('2d');
@@ -139,7 +133,7 @@ function pop(b,pin){const p=$('pop');if(!b){p.hidden=true;return}p.hidden=false;
  const d=E('dl','');const row=(a,v)=>{E('dt',a,d);E('dd',v,d)};const km=v=>v==null?'Not listed':nf(v,v<10?1:0)+' km';
  row('To next barrier upstream',km(b.nx));row('Whole network above',km(b.t));row('Deferred cost per year',b.c==null?'Not listed':'$'+nf(b.c));row('Larval status',b.p==null?'Not listed':b.p?'Positive':'Negative');
  let n=[];if(b.tn==null)n.push('Upstream network could not be traced for this barrier.');
- if(pin&&b.tt!=null)n.push('Highlighted: red up to the next barrier, orange beyond it.');n.push('The next barrier does not necessarily block sea lamprey.');if(!pin)n.push('Click to highlight its streams.');if(b.a!=null)n.push(`Next barrier taken from the Great Lakes All Dams layer: ${b.a||'unnamed dam'}.`);if(b.h)n.push(`Next barrier added by hand, because it is in neither dam layer: ${b.h}.`);if(n.length)E('small',n.join(' '));
+ if(pin&&b.tt!=null)n.push('Highlighted: red up to the next barrier, orange beyond it.');if(!pin)n.push('Click to highlight its streams.');if(b.a!=null)n.push(`Next barrier taken from the Great Lakes All Dams layer: ${b.a||'unnamed dam'}.`);if(b.h)n.push(`Next barrier added by hand, because it is in neither dam layer: ${b.h}.`);if(n.length)E('small',n.join(' '));
  if(pin){const x=E('button','×');x.id='x';x.setAttribute('aria-label','Close');x.onclick=()=>pick(null)}place(b)}
 function place(b){const p=$('pop');if(!b||p.hidden)return;if(p.className){p.style.visibility='';p.style.left=(W<600?10:W-p.offsetWidth-10)+'px';p.style.top=(W<600?H-p.offsetHeight-10:$('R').offsetHeight+20)+'px';return}const r=rad(b)+10,w=p.offsetWidth,h=p.offsetHeight,x=sx(b.x),y=sy(b.y);let l=x+r;if(l+w>W-8)l=x-r-w;l=Math.max(8,Math.min(W-w-8,l));p.style.left=l+'px';p.style.top=Math.max(8,Math.min(H-h-8,y-h/2))+'px';p.style.visibility=(x<-20||y<-20||x>W+20||y>H+20)?'hidden':''}
 function pick(i){sel=i;hov=null;hilite();pop(i==null?null:by.get(i),true);go()}
